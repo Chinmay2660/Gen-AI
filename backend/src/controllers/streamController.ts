@@ -29,21 +29,40 @@ export const streamText = async (req: Request, res: Response, next: NextFunction
       );
       res.end();
     } else if (method === 'streamObject') {
-      const response = await aiService.streamObject(prompt, model, schema);
+      // If no schema provided, fall back to text streaming for natural responses
+      if (!schema) {
+        const response = await aiService.streamText(prompt, model);
 
-      for await (const chunk of response.partialObjectStream) {
-        res.write(`data: ${JSON.stringify({ type: 'partial', chunk })}\n\n`);
+        for await (const chunk of response.textStream) {
+          res.write(`data: ${JSON.stringify({ type: 'text', chunk })}\n\n`);
+        }
+
+        // Send final response
+        res.write(
+          `data: ${JSON.stringify({
+            type: 'done',
+            text: response.text,
+            usage: response.usage,
+          })}\n\n`
+        );
+        res.end();
+      } else {
+        const response = await aiService.streamObject(prompt, model, schema);
+
+        for await (const chunk of response.partialObjectStream) {
+          res.write(`data: ${JSON.stringify({ type: 'partial', chunk })}\n\n`);
+        }
+
+        // Send final response
+        res.write(
+          `data: ${JSON.stringify({
+            type: 'done',
+            object: response.object,
+            usage: response.usage,
+          })}\n\n`
+        );
+        res.end();
       }
-
-      // Send final response
-      res.write(
-        `data: ${JSON.stringify({
-          type: 'done',
-          object: response.object,
-          usage: response.usage,
-        })}\n\n`
-      );
-      res.end();
     } else {
       throw new AppError('Invalid method', 400);
     }

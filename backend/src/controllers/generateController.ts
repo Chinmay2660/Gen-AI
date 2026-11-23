@@ -15,11 +15,20 @@ export const generateText = async (req: Request, res: Response, next: NextFuncti
       });
     } else if (method === 'generateObject') {
       const { schema } = req.body;
-      const result = await aiService.generateObject(prompt, model, schema);
-      res.json({
-        success: true,
-        data: result,
-      });
+      // If no schema provided, fall back to text generation for natural responses
+      if (!schema) {
+        const result = await aiService.generateText(prompt, model);
+        res.json({
+          success: true,
+          data: result,
+        });
+      } else {
+        const result = await aiService.generateObject(prompt, model, schema);
+        res.json({
+          success: true,
+          data: result,
+        });
+      }
     } else {
       throw new AppError('Invalid method', 400);
     }

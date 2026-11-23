@@ -8,7 +8,9 @@ import { env } from './config/env';
 const app = express();
 
 // Middleware
-app.use(express.json());
+// Increased limit for base64 encoded PDFs (base64 is ~33% larger than binary)
+app.use(express.json({ limit: '100mb' }));
+app.use(express.urlencoded({ extended: true, limit: '100mb' }));
 app.use(corsMiddleware);
 
 // Routes

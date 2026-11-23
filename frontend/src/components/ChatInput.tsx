@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, KeyboardEvent } from 'react'
 import ModelSelector from './ModelSelector'
 import { Model } from '../types'
+import { Document } from '../types/rag'
 import './ChatInput.css'
 
 interface ChatInputProps {
@@ -9,9 +10,11 @@ interface ChatInputProps {
   selectedModel: Model
   availableModels: Model[]
   onModelChange: (model: Model) => void
+  selectedDocuments?: string[]
+  documents?: Document[]
 }
 
-const ChatInput = ({ onSendMessage, isLoading, selectedModel, availableModels, onModelChange }: ChatInputProps) => {
+const ChatInput = ({ onSendMessage, isLoading, selectedModel, availableModels, onModelChange, selectedDocuments = [], documents = [] }: ChatInputProps) => {
   const [input, setInput] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const prevLoadingRef = useRef(isLoading)
@@ -41,8 +44,24 @@ const ChatInput = ({ onSendMessage, isLoading, selectedModel, availableModels, o
     }
   }
 
+  // Get selected document names
+  const selectedDocNames = selectedDocuments
+    .map(id => documents.find(doc => doc.id === id)?.name)
+    .filter(Boolean) as string[]
+
   return (
     <div className="chat-input-container">
+      {selectedDocuments.length > 0 && (
+        <div className="selected-documents-indicator">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+          </svg>
+          <span className="indicator-text">
+            Using {selectedDocuments.length} document{selectedDocuments.length > 1 ? 's' : ''}: {selectedDocNames.join(', ')}
+          </span>
+        </div>
+      )}
       <div className="chat-input-wrapper">
         <ModelSelector
           selectedModel={selectedModel}
@@ -55,7 +74,7 @@ const ChatInput = ({ onSendMessage, isLoading, selectedModel, availableModels, o
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyPress}
-          placeholder="Message AI Assistant..."
+          placeholder={selectedDocuments.length > 0 ? "Ask questions about your PDF documents..." : "Message AI Assistant..."}
           rows={1}
           disabled={isLoading}
         />

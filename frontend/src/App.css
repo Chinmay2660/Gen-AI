@@ -4,6 +4,7 @@
   width: 100vw;
   overflow-x: hidden;
   background-color: #343541;
+  position: relative;
 }
 
 .main-content {
@@ -11,6 +12,18 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  min-width: 0;
+}
+
+/* Responsive layout adjustments */
+@media (max-width: 768px) {
+  .app {
+    flex-direction: column;
+  }
+  
+  .main-content {
+    width: 100%;
+  }
 }
 
 .header {
@@ -44,6 +57,36 @@
   font-weight: 600;
   color: #ececf1;
   margin: 0;
+}
+
+.admin-login-button,
+.admin-logout-button {
+  background: rgba(74, 158, 255, 0.1);
+  border: 1px solid rgba(74, 158, 255, 0.3);
+  color: #4a9eff;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: all 0.2s;
+  margin-left: auto;
+}
+
+.admin-login-button:hover {
+  background: rgba(74, 158, 255, 0.2);
+  border-color: rgba(74, 158, 255, 0.5);
+}
+
+.admin-logout-button {
+  background: rgba(255, 107, 107, 0.1);
+  border-color: rgba(255, 107, 107, 0.3);
+  color: #ff6b6b;
+}
+
+.admin-logout-button:hover {
+  background: rgba(255, 107, 107, 0.2);
+  border-color: rgba(255, 107, 107, 0.5);
 }
 
 

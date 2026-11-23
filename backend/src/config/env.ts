@@ -8,6 +8,7 @@ export const env = {
   NODE_ENV: process.env.NODE_ENV || 'development',
   API_KEY: process.env.API_KEY || '',
   CORS_ORIGIN: process.env.CORS_ORIGIN || '*',
+  ADMIN_KEY: process.env.ADMIN_KEY || 'admin123', // Simple admin key for now
 } as const;
 
 // Validate required environment variables

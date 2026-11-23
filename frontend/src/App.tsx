@@ -3,8 +3,9 @@ import ChatMessage from './components/ChatMessage'
 import ChatInput from './components/ChatInput'
 import Sidebar from './components/Sidebar'
 import { Message, Model, Chat } from './types'
-import { streamMessage, getModels } from './services/api'
+import { streamMessage, getModels, queryRAG } from './services/api'
 import { selectMethod } from './utils/methodSelector'
+import { Citation } from './types/rag'
 import './App.css'
 
 function App() {
@@ -13,6 +14,8 @@ function App() {
   const [isLoading, setIsLoading] = useState(false)
   const [showSidebar, setShowSidebar] = useState(false)
   const [availableModels, setAvailableModels] = useState<Model[]>([])
+  const [selectedDocuments, setSelectedDocuments] = useState<string[]>([])
+  const [allDocuments, setAllDocuments] = useState<any[]>([]) // Store all documents for display
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const processingRef = useRef<string | null>(null) // Track currently processing message ID
 
@@ -23,9 +26,9 @@ function App() {
   )
   const currentModel = currentChat?.model || 'gpt-4o'
 
-  // Fetch models from backend on mount
+  // Fetch models and documents from backend on mount
   useEffect(() => {
-    const fetchModels = async () => {
+    const fetchData = async () => {
       try {
         const data = await getModels()
         setAvailableModels(data.models)
@@ -33,30 +36,44 @@ function App() {
         console.error('Failed to fetch models:', error)
         setAvailableModels(['gpt-4o', 'gpt-4-turbo', 'gpt-3.5-turbo', 'gpt-4', 'gpt-4o-mini'])
       }
+      
+      // Load documents
+      try {
+        const docs = await listDocuments()
+        setAllDocuments(docs)
+      } catch (error) {
+        console.error('Failed to fetch documents:', error)
+      }
     }
-    fetchModels()
+    fetchData()
   }, [])
 
-  // Load chats from localStorage on mount
+  // Load chats from localStorage on mount (only once)
   useEffect(() => {
     if (availableModels.length === 0) return // Wait for models to load
+    if (chats.length > 0) return // Don't reload if chats already exist
     
     const savedChats = localStorage.getItem('chats')
     if (savedChats) {
-      const defaultModel = availableModels.length > 0 ? availableModels[0] : 'gpt-4o'
-      const parsed = JSON.parse(savedChats).map((chat: any) => ({
-        ...chat,
-        model: chat.model || defaultModel, // Add model if missing
-        messages: chat.messages.map((msg: any) => ({
-          ...msg,
-          timestamp: new Date(msg.timestamp)
-        })),
-        createdAt: new Date(chat.createdAt),
-        updatedAt: new Date(chat.updatedAt)
-      }))
-      setChats(parsed)
-      if (parsed.length > 0 && !currentChatId) {
-        setCurrentChatId(parsed[0].id)
+      try {
+        const defaultModel = availableModels.length > 0 ? availableModels[0] : 'gpt-4o'
+        const parsed = JSON.parse(savedChats).map((chat: any) => ({
+          ...chat,
+          model: chat.model || defaultModel, // Add model if missing
+          messages: chat.messages.map((msg: any) => ({
+            ...msg,
+            timestamp: new Date(msg.timestamp)
+          })),
+          createdAt: new Date(chat.createdAt),
+          updatedAt: new Date(chat.updatedAt)
+        }))
+        setChats(parsed)
+        if (parsed.length > 0 && !currentChatId) {
+          setCurrentChatId(parsed[0].id)
+        }
+      } catch (error) {
+        console.error('Error parsing saved chats:', error)
+        localStorage.removeItem('chats')
       }
     } else {
       // Create initial chat if none exist
@@ -72,12 +89,15 @@ function App() {
       setChats([initialChat])
       setCurrentChatId(initialChat.id)
     }
-  }, [availableModels, currentChatId])
+  }, [availableModels])
 
   // Save chats to localStorage whenever chats change
   useEffect(() => {
     if (chats.length > 0) {
       localStorage.setItem('chats', JSON.stringify(chats))
+    } else {
+      // Clear localStorage if no chats remain
+      localStorage.removeItem('chats')
     }
   }, [chats])
 
@@ -121,10 +141,6 @@ function App() {
     // Get model from current chat
     const chatModel = chats.find(c => c.id === chatId)?.model || currentModel
 
-    // AI automatically selects the best method based on prompt
-    const selectedMethod = selectMethod(content)
-    console.log('🤖 Selected method:', selectedMethod, 'for prompt:', content.substring(0, 50) + '...')
-
     const userMessageId = `${Date.now()}-user-${Math.random().toString(36).substr(2, 9)}`
     const userMessage: Message = {
       id: userMessageId,
@@ -147,6 +163,73 @@ function App() {
     }))
 
     setIsLoading(true)
+
+    // If documents are selected, use RAG instead of direct AI
+    if (selectedDocuments.length > 0) {
+      try {
+        const response = await queryRAG({
+          query: content,
+          sessionId: chatId || undefined,
+          documentIds: selectedDocuments,
+        })
+
+        // Add assistant message with citations
+        const assistantMessageId = `${Date.now()}-assistant-${Math.random().toString(36).substr(2, 9)}`
+        const assistantMessage: Message & { citations?: Citation[] } = {
+          id: assistantMessageId,
+          role: 'assistant',
+          content: response.answer,
+          timestamp: new Date(),
+          citations: response.citations,
+        }
+
+        setChats(prev => prev.map(chat => {
+          if (chat.id === chatId) {
+            const updated = [...chat.messages]
+            // Remove placeholder if exists
+            const lastMsg = updated[updated.length - 1]
+            if (lastMsg && lastMsg.role === 'assistant' && lastMsg.content === '') {
+              updated.pop()
+            }
+            return { ...chat, messages: [...updated, assistantMessage], updatedAt: new Date() }
+          }
+          return chat
+        }))
+
+        setIsLoading(false)
+        processingRef.current = null
+        return
+      } catch (error: any) {
+        console.error('RAG query error:', error)
+        setIsLoading(false)
+        processingRef.current = null
+        
+        // Add error message
+        const errorMessage: Message = {
+          id: `${Date.now()}-error`,
+          role: 'assistant',
+          content: `Error: ${error.message || 'Failed to get response from RAG system'}`,
+          timestamp: new Date(),
+        }
+        
+        setChats(prev => prev.map(chat => {
+          if (chat.id === chatId) {
+            const updated = [...chat.messages]
+            const lastMsg = updated[updated.length - 1]
+            if (lastMsg && lastMsg.role === 'assistant' && lastMsg.content === '') {
+              updated.pop()
+            }
+            return { ...chat, messages: [...updated, errorMessage], updatedAt: new Date() }
+          }
+          return chat
+        }))
+        return
+      }
+    }
+
+    // AI automatically selects the best method based on prompt
+    const selectedMethod = selectMethod(content)
+    console.log('🤖 Selected method:', selectedMethod, 'for prompt:', content.substring(0, 50) + '...')
 
     // Generate unique ID for assistant message
     const assistantMessageId = `${Date.now()}-assistant-${Math.random().toString(36).substr(2, 9)}`
@@ -202,16 +285,30 @@ function App() {
                   if (assistantMsgIndex !== -1) {
                     const assistantMsg = updated[assistantMsgIndex]
                     if (assistantMsg) {
-                      // For streamObject, partial chunks replace the content (they're incremental updates)
-                      // For streamText, chunks are appended
+                      // Detect if chunk is a JSON object (for streamObject) or plain text
+                      // JSON objects typically start with { and are parseable
+                      let isObjectChunk = false
                       if (selectedMethod === 'streamObject') {
+                        try {
+                          const parsed = JSON.parse(chunk)
+                          // If it's a valid JSON object (not a string or array), treat as object chunk
+                          if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) {
+                            isObjectChunk = true
+                          }
+                        } catch {
+                          // Not valid JSON, treat as text
+                          isObjectChunk = false
+                        }
+                      }
+                      
+                      if (isObjectChunk) {
                         // Replace content with latest partial object
                         updated[assistantMsgIndex] = {
                           ...assistantMsg,
                           content: chunk
                         }
                       } else {
-                        // For streamText, append chunks (prevent duplicates)
+                        // For streamText or when streamObject falls back to text, append chunks
                         if (!assistantMsg.content.endsWith(chunk)) {
                           updated[assistantMsgIndex] = {
                             ...assistantMsg,
@@ -307,15 +404,80 @@ function App() {
     setChats(prev => {
       const filtered = prev.filter(chat => chat.id !== chatId)
       if (currentChatId === chatId) {
+        // If this was the current chat, switch to another or clear selection
         setCurrentChatId(filtered.length > 0 ? filtered[0].id : null)
       }
+      // If no chats remain, return empty array (don't auto-create a new one)
       return filtered
     })
+  }
+
+  const handleEditChat = (chatId: string, newTitle: string) => {
+    console.log('[Edit Chat] Editing chat:', chatId, 'New title:', newTitle)
+    setChats(prev => prev.map(chat => 
+      chat.id === chatId ? { ...chat, title: newTitle, updatedAt: new Date() } : chat
+    ))
   }
 
   const handleSelectChat = (chatId: string) => {
     setCurrentChatId(chatId)
     setShowSidebar(false)
+  }
+
+  const handleEditMessage = (messageId: string, newContent: string) => {
+    if (!currentChatId) return
+    
+    setChats(prev => prev.map(chat => {
+      if (chat.id === currentChatId) {
+        const messageIndex = chat.messages.findIndex(msg => msg.id === messageId)
+        if (messageIndex !== -1) {
+          const updated = [...chat.messages]
+          // Update the message content
+          updated[messageIndex] = { ...updated[messageIndex], content: newContent }
+          // Remove all assistant messages after this user message
+          const nextUserIndex = updated.findIndex((msg, idx) => idx > messageIndex && msg.role === 'user')
+          if (nextUserIndex !== -1) {
+            updated.splice(messageIndex + 1, nextUserIndex - messageIndex - 1)
+          } else {
+            updated.splice(messageIndex + 1)
+          }
+          // Regenerate response
+          setTimeout(() => {
+            handleSendMessage(newContent)
+          }, 100)
+          return { ...chat, messages: updated, updatedAt: new Date() }
+        }
+      }
+      return chat
+    }))
+  }
+
+  const handleRegenerateMessage = (messageId: string) => {
+    if (!currentChatId) return
+    
+    setChats(prev => prev.map(chat => {
+      if (chat.id === currentChatId) {
+        const messageIndex = chat.messages.findIndex(msg => msg.id === messageId)
+        if (messageIndex !== -1 && chat.messages[messageIndex].role === 'assistant') {
+          const updated = [...chat.messages]
+          // Find the previous user message
+          let userMessageIndex = messageIndex - 1
+          while (userMessageIndex >= 0 && updated[userMessageIndex].role !== 'user') {
+            userMessageIndex--
+          }
+          if (userMessageIndex >= 0) {
+            // Remove the assistant message and all messages after it
+            updated.splice(messageIndex)
+            // Regenerate response
+            setTimeout(() => {
+              handleSendMessage(updated[userMessageIndex].content)
+            }, 100)
+            return { ...chat, messages: updated, updatedAt: new Date() }
+          }
+        }
+      }
+      return chat
+    }))
   }
 
   // Update chat title based on first user message
@@ -340,7 +502,19 @@ function App() {
         currentChatId={currentChatId}
         onSelectChat={handleSelectChat}
         onDeleteChat={handleDeleteChat}
+        onEditChat={handleEditChat}
         onNewChat={handleNewChat}
+        selectedDocuments={selectedDocuments}
+        onDocumentSelected={setSelectedDocuments}
+        onDocumentUploaded={(doc) => {
+          setAllDocuments(prev => {
+            // Check if document already exists
+            if (prev.find(d => d.id === doc.id)) {
+              return prev
+            }
+            return [...prev, doc]
+          })
+        }}
       />
       <div className="main-content">
         <header className="header">
@@ -362,7 +536,13 @@ function App() {
           ) : (
             <div className="messages">
               {messages.map((message) => (
-                <ChatMessage key={message.id} message={message} />
+                <ChatMessage
+                  key={message.id}
+                  message={message}
+                  citations={(message as any).citations}
+                  onEdit={handleEditMessage}
+                  onRegenerate={handleRegenerateMessage}
+                />
               ))}
               {isLoading && (
                 <div className="loading-indicator">
@@ -383,6 +563,8 @@ function App() {
             selectedModel={currentModel}
             availableModels={availableModels}
             onModelChange={handleModelChange}
+            selectedDocuments={selectedDocuments}
+            documents={allDocuments}
           />
         </div>
       </div>

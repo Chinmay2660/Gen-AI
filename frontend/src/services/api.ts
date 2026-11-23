@@ -1,12 +1,15 @@
 import axios from 'axios'
 import { Model, Method, ApiResponse, GenerateResponse, ModelsResponse } from '../types'
+import { Document, RAGRequest, RAGResponse, Session } from '../types/rag'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+const API_KEY = import.meta.env.VITE_API_KEY || ''
 
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
+    ...(API_KEY && { 'x-api-key': API_KEY }),
   },
 })
 
@@ -27,17 +30,6 @@ export const sendMessage = async (
     prompt,
     model,
     method,
-    ...(method === 'generateObject' && {
-      schema: {
-        tools: [],
-        steps: [],
-        ingredients: [],
-        equipment: [],
-        tips: [],
-        notes: [],
-        warnings: [],
-      },
-    }),
   })
   return response.data
 }
@@ -61,17 +53,6 @@ export const streamMessage = async (
         prompt,
         model,
         method,
-        ...(method === 'streamObject' && {
-          schema: {
-            tools: [],
-            steps: [],
-            ingredients: [],
-            equipment: [],
-            tips: [],
-            notes: [],
-            warnings: [],
-          },
-        }),
       }),
     })
 
@@ -176,3 +157,178 @@ export const streamMessage = async (
   }
 }
 
+// PDF Upload and Management - Using FormData (more memory efficient than base64)
+export const uploadPDF = async (file: File): Promise<{ documentId: string; name: string; totalPages: number; chunksCount: number; isHRDocument?: boolean }> => {
+  // Validate file
+  if (!file || !(file instanceof File)) {
+    throw new Error('Invalid file object')
+  }
+
+  if (file.size === 0) {
+    throw new Error('File is empty')
+  }
+
+  // Validate file size (50MB limit)
+  const maxSize = 50 * 1024 * 1024 // 50MB
+  if (file.size > maxSize) {
+    throw new Error(`File size (${(file.size / 1024 / 1024).toFixed(2)}MB) exceeds maximum allowed size of 50MB`)
+  }
+
+  console.log('Uploading file:', {
+    fileName: file.name,
+    fileSize: file.size,
+    fileSizeMB: (file.size / 1024 / 1024).toFixed(2),
+    fileType: file.type,
+  })
+
+  // Use FormData for efficient file upload (no base64 encoding overhead)
+  const formData = new FormData()
+  formData.append('pdf', file)
+
+  try {
+    // Use axios directly to avoid default Content-Type header
+    // Axios will automatically set multipart/form-data with boundary
+    const response = await axios.post<ApiResponse<{ documentId: string; name: string; totalPages: number; chunksCount: number; isHRDocument?: boolean }>>(
+      `${API_BASE_URL}/api/pdf/upload`,
+      formData,
+      {
+        headers: {
+          // Don't set Content-Type - axios will set it automatically with boundary for FormData
+          ...(API_KEY && { 'x-api-key': API_KEY }),
+        },
+        maxContentLength: Infinity,
+        maxBodyLength: Infinity,
+        // Add timeout for large files (30 minutes for very large PDFs)
+        timeout: 30 * 60 * 1000,
+      }
+    )
+
+    if (response.data.success && response.data.data) {
+      return response.data.data
+    }
+    throw new Error(response.data.error || 'Failed to upload PDF')
+  } catch (error: any) {
+    console.error('Upload error:', error)
+    if (error.response) {
+      // Server responded with error
+      throw new Error(error.response.data?.error || error.response.statusText || 'Failed to upload PDF')
+    } else if (error.request) {
+      // Request made but no response
+      throw new Error('No response from server. Please check if backend is running.')
+    } else if (error.code === 'ECONNABORTED') {
+      throw new Error('Upload timeout. The PDF is very large and taking longer than expected (over 30 minutes). Please try again or use a smaller file.')
+    } else {
+      // Error setting up request
+      throw new Error(error.message || 'Failed to upload PDF')
+    }
+  }
+}
+
+export const listDocuments = async (): Promise<Document[]> => {
+  const response = await api.get<ApiResponse<Document[]>>('/api/pdf/documents')
+  if (response.data.success && response.data.data) {
+    return response.data.data
+  }
+  throw new Error(response.data.error || 'Failed to list documents')
+}
+
+export const getDocument = async (id: string): Promise<Document> => {
+  const response = await api.get<ApiResponse<Document>>(`/api/pdf/documents/${id}`)
+  if (response.data.success && response.data.data) {
+    return response.data.data
+  }
+  throw new Error(response.data.error || 'Failed to get document')
+}
+
+export const deleteDocument = async (id: string): Promise<void> => {
+  const response = await api.delete<ApiResponse>(`/api/pdf/documents/${id}`)
+  
+  if (!response.data.success) {
+    throw new Error(response.data.error || 'Failed to delete document')
+  }
+}
+
+// RAG Query
+export const queryRAG = async (request: RAGRequest): Promise<RAGResponse> => {
+  const response = await api.post<ApiResponse<RAGResponse>>('/api/rag/query', request)
+  if (response.data.success && response.data.data) {
+    return response.data.data
+  }
+  throw new Error(response.data.error || 'Failed to query RAG')
+}
+
+// Session Management
+export const createSession = async (title?: string, documentIds: string[] = []): Promise<Session> => {
+  const response = await api.post<ApiResponse<Session>>('/api/sessions', { title, documentIds })
+  if (response.data.success && response.data.data) {
+    return response.data.data
+  }
+  throw new Error(response.data.error || 'Failed to create session')
+}
+
+export const listSessions = async (): Promise<Session[]> => {
+  const response = await api.get<ApiResponse<Session[]>>('/api/sessions')
+  if (response.data.success && response.data.data) {
+    return response.data.data
+  }
+  throw new Error(response.data.error || 'Failed to list sessions')
+}
+
+export const getSession = async (id: string): Promise<Session> => {
+  const response = await api.get<ApiResponse<Session>>(`/api/sessions/${id}`)
+  if (response.data.success && response.data.data) {
+    return response.data.data
+  }
+  throw new Error(response.data.error || 'Failed to get session')
+}
+
+export const deleteSession = async (id: string): Promise<void> => {
+  const response = await api.delete<ApiResponse>(`/api/sessions/${id}`)
+  if (!response.data.success) {
+    throw new Error(response.data.error || 'Failed to delete session')
+  }
+}
+
+// Local PDF Management
+export interface LocalPDF {
+  path: string
+  name: string
+  size: number
+}
+
+export const scanLocalPDFs = async (): Promise<LocalPDF[]> => {
+  const response = await api.get<ApiResponse<LocalPDF[]>>('/api/pdf/local/scan')
+  if (response.data.success && response.data.data) {
+    return response.data.data
+  }
+  throw new Error(response.data.error || 'Failed to scan local PDFs')
+}
+
+export const processLocalPDF = async (filePath: string): Promise<{ documentId: string; name: string; totalPages: number; chunksCount: number; isHRDocument?: boolean }> => {
+  try {
+    const response = await api.post<ApiResponse<{ documentId: string; name: string; totalPages: number; chunksCount: number; isHRDocument?: boolean }>>('/api/pdf/local/process', {
+      filePath,
+    }, {
+      // Add timeout for large PDFs (30 minutes)
+      timeout: 30 * 60 * 1000,
+    })
+    if (response.data.success && response.data.data) {
+      return response.data.data
+    }
+    throw new Error(response.data.error || 'Failed to process local PDF')
+  } catch (error: any) {
+    console.error('Process local PDF error:', error)
+    if (error.code === 'ECONNABORTED' || error.message?.includes('timeout')) {
+      throw new Error('Processing timeout. The PDF is very large and taking longer than expected (over 30 minutes). Please try again or use a smaller file.')
+    } else if (error.response) {
+      // Server responded with error
+      throw new Error(error.response.data?.error || 'Failed to process local PDF')
+    } else if (error.request) {
+      // Request made but no response
+      throw new Error('No response from server. Please check if backend is running.')
+    } else {
+      // Error setting up request
+      throw new Error(error.message || 'Failed to process local PDF')
+    }
+  }
+}

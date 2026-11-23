@@ -4,6 +4,32 @@
   border-top: 1px solid rgba(74, 74, 74, 0.3);
 }
 
+.selected-documents-indicator {
+  max-width: 900px;
+  margin: 0 auto 12px auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(74, 158, 255, 0.1);
+  border: 1px solid rgba(74, 158, 255, 0.3);
+  border-radius: 8px;
+  color: #4a9eff;
+  font-size: 0.875rem;
+}
+
+.selected-documents-indicator svg {
+  flex-shrink: 0;
+  color: #4a9eff;
+}
+
+.indicator-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
 .chat-input-wrapper {
   max-width: 900px;
   margin: 0 auto;

@@ -5,6 +5,7 @@
   width: 100%;
   box-sizing: border-box;
   overflow-x: hidden;
+  position: relative;
 }
 
 .message.user {
@@ -146,6 +147,144 @@
 .empty-message {
   color: #8e8ea0;
   font-style: italic;
+}
+
+.message-edit-button,
+.message-regenerate-button {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  background: rgba(74, 74, 74, 0.5);
+  border: 1px solid #565869;
+  border-radius: 4px;
+  padding: 0.375rem;
+  color: #8e8ea0;
+  cursor: pointer;
+  opacity: 0;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.message:hover .message-edit-button,
+.message:hover .message-regenerate-button {
+  opacity: 1;
+}
+
+.message-edit-button:hover,
+.message-regenerate-button:hover {
+  background-color: #565869;
+  color: #ececf1;
+  border-color: #6e6e80;
+}
+
+.message-edit-container {
+  width: 100%;
+}
+
+.message-edit-input {
+  width: 100%;
+  background-color: #40414f;
+  border: 1px solid #565869;
+  border-radius: 6px;
+  padding: 0.75rem;
+  color: #ececf1;
+  font-size: 0.875rem;
+  font-family: inherit;
+  resize: vertical;
+  min-height: 60px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.message-edit-input:focus {
+  border-color: #19c37d;
+}
+
+.message-edit-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  justify-content: flex-end;
+}
+
+.message-edit-save,
+.message-edit-cancel {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  transition: all 0.2s;
+}
+
+.message-edit-save {
+  background-color: #19c37d;
+  color: white;
+}
+
+.message-edit-save:hover {
+  background-color: #15a06a;
+}
+
+.message-edit-cancel {
+  background-color: #40414f;
+  color: #8e8ea0;
+  border: 1px solid #565869;
+}
+
+.message-edit-cancel:hover {
+  background-color: #565869;
+  color: #ececf1;
+}
+
+.citations {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #333;
+}
+
+.citations-header {
+  font-size: 12px;
+  font-weight: 600;
+  color: #888;
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.citation-item {
+  font-size: 12px;
+  color: #aaa;
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  background: #2a2a2a;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.citation-page {
+  color: #4a9eff;
+  font-weight: 500;
+}
+
+.citation-section,
+.citation-clause {
+  color: #888;
+}
+
+.citation-score {
+  color: #4a9eff;
+  font-size: 11px;
+  margin-left: auto;
 }
 
 @media (max-width: 768px) {

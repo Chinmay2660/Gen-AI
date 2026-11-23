@@ -15,18 +15,7 @@ export const generateRequestSchema = baseRequestSchema.extend({
     errorMap: () => ({ message: 'Method must be either "generateText" or "generateObject"' })
   }),
   schema: z.any().optional(),
-}).refine(
-  (data) => {
-    if (data.method === 'generateObject' && !data.schema) {
-      return false;
-    }
-    return true;
-  },
-  {
-    message: 'Schema is required for generateObject method',
-    path: ['schema'],
-  }
-);
+});
 
 // Stream request schema
 export const streamRequestSchema = baseRequestSchema.extend({
@@ -34,18 +23,7 @@ export const streamRequestSchema = baseRequestSchema.extend({
     errorMap: () => ({ message: 'Method must be either "streamText" or "streamObject"' })
   }),
   schema: z.any().optional(),
-}).refine(
-  (data) => {
-    if (data.method === 'streamObject' && !data.schema) {
-      return false;
-    }
-    return true;
-  },
-  {
-    message: 'Schema is required for streamObject method',
-    path: ['schema'],
-  }
-);
+});
 
 // Default recipe schema for object generation
 export const defaultRecipeSchema = z.object({
