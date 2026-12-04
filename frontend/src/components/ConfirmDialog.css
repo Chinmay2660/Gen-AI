@@ -1,0 +1,9 @@
+.confirm-backdrop { position:fixed; inset:0; z-index:1500; background:rgba(0,0,0,.6); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; padding:20px; animation:fade .15s; }
+.confirm-dialog { width:min(400px,100%); background:#161923; border:1px solid rgba(255,255,255,.1); border-radius:18px; padding:22px; box-shadow:0 24px 64px rgba(0,0,0,.6); }
+.confirm-dialog h3 { font-size:1.05rem; margin-bottom:8px; }
+.confirm-dialog p { color:#8b92a8; font-size:.88rem; line-height:1.5; }
+.confirm-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:20px; }
+.confirm-actions button { padding:9px 16px; border-radius:10px; font-weight:600; font-size:.85rem; cursor:pointer; border:1px solid rgba(255,255,255,.1); }
+.confirm-cancel { background:transparent; color:#e8eaf2; } .confirm-cancel:hover { background:rgba(255,255,255,.06); }
+.confirm-ok { background:#ff6b81; border-color:#ff6b81 !important; color:#12141c; } .confirm-ok:hover { filter:brightness(1.08); }
+@keyframes fade { from { opacity:0 } to { opacity:1 } }

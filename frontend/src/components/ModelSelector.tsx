@@ -35,9 +35,8 @@ const ModelSelector = ({ selectedModel, availableModels, onModelChange }: ModelS
         onClick={() => setIsOpen(!isOpen)}
         title="Select AI Model"
       >
-        <span className="model-selector-icon">🤖</span>
         <span className="model-selector-label">{selectedModel}</span>
-        <span className="model-selector-arrow">{isOpen ? '▲' : '▼'}</span>
+        <span className="model-selector-arrow">▾</span>
       </button>
       {isOpen && (
         <div className="model-selector-menu">

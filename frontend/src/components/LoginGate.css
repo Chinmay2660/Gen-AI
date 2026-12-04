@@ -1,0 +1,11 @@
+.gate { min-height:100dvh; display:flex; align-items:center; justify-content:center; padding:20px; }
+.gate-card { width:min(380px,100%); display:flex; flex-direction:column; gap:14px; align-items:stretch; text-align:center; padding:32px 28px; border-radius:22px; background:#161923; border:1px solid rgba(255,255,255,.08); box-shadow:0 30px 80px rgba(0,0,0,.5); }
+.gate-card h1 { font-size:1.35rem; letter-spacing:-.02em; }
+.gate-card p { color:#8b92a8; font-size:.9rem; line-height:1.5; }
+.gate-logo { width:52px; height:52px; border-radius:16px; margin:0 auto 4px; display:flex; align-items:center; justify-content:center; font-size:1.5rem; color:#fff; background:linear-gradient(135deg,#7c6cff,#2dd4a0); box-shadow:0 12px 36px rgba(124,108,255,.35); }
+.gate-error { padding:9px 12px; border-radius:10px; background:rgba(255,107,129,.1); border:1px solid rgba(255,107,129,.35); color:#ffb3bf; font-size:.84rem; text-align:left; }
+.gate-spinner { width:28px; height:28px; border-radius:50%; border:3px solid rgba(255,255,255,.12); border-top-color:#7c6cff; animation:gate-spin .8s linear infinite; }
+@keyframes gate-spin { to { transform:rotate(360deg); } }
+.gate-switch { background:none; border:0; color:#9a8cff; font-size:.85rem; cursor:pointer; padding:4px; } .gate-switch:hover { text-decoration:underline; }
+
+.gate-forgot { text-align:left; color:#8b92a8; font-size:.8rem; } .gate-forgot summary { cursor:pointer; text-align:center; } .gate-forgot p { margin-top:6px; } .gate-forgot code { background:#12141c; padding:1px 5px; border-radius:4px; word-break:break-all; }

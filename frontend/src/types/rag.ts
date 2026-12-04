@@ -5,9 +5,12 @@ export interface Document {
   totalPages: number;
   chunksCount: number;
   isHRDocument?: boolean;
+  hasFile?: boolean;
 }
 
 export interface Citation {
+  documentId?: string;
+  documentName?: string;
   pageNumber: number;
   chunkIndex: number;
   content: string;

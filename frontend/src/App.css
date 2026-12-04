@@ -3,7 +3,7 @@
   height: 100vh;
   width: 100vw;
   overflow-x: hidden;
-  background-color: #343541;
+  background-color: #0f1117;
   position: relative;
 }
 
@@ -30,8 +30,8 @@
   display: flex;
   align-items: center;
   padding: 1rem 1.5rem;
-  background-color: #202123;
-  border-bottom: 1px solid #4a4a4a;
+  background-color: #0b0d12;
+  border-bottom: 1px solid #262b3b;
   gap: 1rem;
   min-height: 60px;
 }
@@ -39,7 +39,7 @@
 .sidebar-toggle {
   background: none;
   border: none;
-  color: #ececf1;
+  color: #e8eaf2;
   font-size: 1.5rem;
   cursor: pointer;
   padding: 0.5rem;
@@ -48,22 +48,22 @@
 }
 
 .sidebar-toggle:hover {
-  background-color: #4a4a4a;
+  background-color: #262b3b;
 }
 
 .header-title {
   flex: 1;
   font-size: 1.125rem;
   font-weight: 600;
-  color: #ececf1;
+  color: #e8eaf2;
   margin: 0;
 }
 
 .admin-login-button,
 .admin-logout-button {
-  background: rgba(74, 158, 255, 0.1);
-  border: 1px solid rgba(74, 158, 255, 0.3);
-  color: #4a9eff;
+  background: rgba(124, 108, 255, 0.1);
+  border: 1px solid rgba(124, 108, 255, 0.3);
+  color: #7c6cff;
   padding: 6px 12px;
   border-radius: 6px;
   cursor: pointer;
@@ -74,14 +74,14 @@
 }
 
 .admin-login-button:hover {
-  background: rgba(74, 158, 255, 0.2);
-  border-color: rgba(74, 158, 255, 0.5);
+  background: rgba(124, 108, 255, 0.2);
+  border-color: rgba(124, 108, 255, 0.5);
 }
 
 .admin-logout-button {
   background: rgba(255, 107, 107, 0.1);
   border-color: rgba(255, 107, 107, 0.3);
-  color: #ff6b6b;
+  color: #ff6b81;
 }
 
 .admin-logout-button:hover {
@@ -105,17 +105,17 @@
   justify-content: center;
   text-align: center;
   padding: 2rem;
-  color: #ececf1;
+  color: #e8eaf2;
 }
 
 .welcome-screen h2 {
   font-size: 2rem;
   margin-bottom: 1rem;
-  color: #ececf1;
+  color: #e8eaf2;
 }
 
 .welcome-screen p {
-  color: #d1d5db;
+  color: #c9cde0;
   font-size: 1.125rem;
 }
 
@@ -136,7 +136,7 @@
 }
 
 .thinking-text {
-  color: #8e8ea0;
+  color: #8b92a8;
   font-size: 0.875rem;
   font-style: italic;
 }
@@ -147,7 +147,7 @@
 }
 
 .streaming-badge {
-  background-color: #19c37d;
+  background-color: #2dd4a0;
   color: white;
   padding: 0.25rem 0.75rem;
   border-radius: 12px;
@@ -174,7 +174,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background-color: #8e8ea0;
+  background-color: #8b92a8;
   animation: typing 1.4s infinite;
 }
 
@@ -211,7 +211,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.375rem 0.75rem;
-  background-color: #19c37d;
+  background-color: #2dd4a0;
   color: white;
   border-radius: 12px;
   font-size: 0.75rem;
@@ -254,3 +254,13 @@
   }
 }
 
+
+/* ---- Design refresh ---- */
+.app { background: transparent; }
+.header { background: rgba(11,13,18,.7); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255,255,255,.06); }
+.header-title { font-weight: 600; letter-spacing: -0.02em; }
+.sidebar-toggle { border-radius: 10px; }
+.sidebar-toggle:hover { background: rgba(255,255,255,.06); }
+.admin-login-button, .admin-logout-button { border-radius: 999px; }
+.welcome-screen h2 { font-size: 2rem; font-weight: 700; letter-spacing: -0.03em; background: linear-gradient(135deg, #e8eaf2, #7c6cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.welcome-screen p { color: #8b92a8; }

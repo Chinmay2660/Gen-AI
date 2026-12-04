@@ -1,15 +1,28 @@
 import { useState, useRef, useEffect } from 'react'
 import { Message } from '../types'
+import { Citation } from '../types/rag'
 import { parseCodeBlocks } from '../utils/codeParser'
+import { useToast } from './Toast'
 import './ChatMessage.css'
 
 interface ChatMessageProps {
   message: Message
+  citations?: Citation[]
+  isStreaming?: boolean
   onEdit?: (messageId: string, newContent: string) => void
   onRegenerate?: (messageId: string) => void
+  onCitationClick?: (citation: Citation) => void
 }
 
-const ChatMessage = ({ message, citations, onEdit, onRegenerate }: ChatMessageProps) => {
+// Minimal inline markdown: **bold** and `code` (no HTML injection, React escapes text).
+const renderInline = (line: string) =>
+  line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).map((seg, i) =>
+    seg.startsWith('**') && seg.endsWith('**') && seg.length > 4 ? <strong key={i}>{seg.slice(2, -2)}</strong>
+    : seg.startsWith('`') && seg.endsWith('`') && seg.length > 2 ? <code key={i} className="inline-code">{seg.slice(1, -1)}</code>
+    : seg)
+
+const ChatMessage = ({ message, citations, isStreaming, onEdit, onRegenerate, onCitationClick }: ChatMessageProps) => {
+  const toast = useToast()
   const isUser = message.role === 'user'
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null)
   const [isEditing, setIsEditing] = useState(false)
@@ -20,28 +33,32 @@ const ChatMessage = ({ message, citations, onEdit, onRegenerate }: ChatMessagePr
     try {
       await navigator.clipboard.writeText(code)
       setCopiedIndex(index)
+      toast.success('Code copied to clipboard', { duration: 1800 })
       setTimeout(() => setCopiedIndex(null), 2000)
     } catch (err) {
       console.error('Failed to copy:', err)
+      toast.error('Could not copy. Your browser blocked clipboard access.')
     }
   }
 
   const renderContent = () => {
     if (!message.content) {
-      return <div className="empty-message">Thinking...</div>
+      return (
+        <div className="typing-wrap" role="status" aria-label={message.status || 'Assistant is typing'}>
+          <div className="typing-dots"><span></span><span></span><span></span></div>
+          {message.status && <span className="typing-status">{message.status}</span>}
+        </div>
+      )
     }
 
     // Only parse code blocks for assistant messages
     if (isUser) {
       return <div className="message-text-content">{message.content}</div>
     }
-
-    console.log('message.content', message.content)
     const parsed = parseCodeBlocks(message.content)
-    console.log('parsed', parsed)
     
     return (
-      <div className="message-text-content">
+      <div className={`message-text-content${isStreaming ? ' streaming' : ''}`}>
         {parsed.parts.map((part, index) => {
           if (part.type === 'code') {
             return (
@@ -52,6 +69,7 @@ const ChatMessage = ({ message, citations, onEdit, onRegenerate }: ChatMessagePr
                     className="copy-button"
                     onClick={() => handleCopy(part.content, index)}
                     title="Copy code"
+                    aria-label="Copy code"
                   >
                     {copiedIndex === index ? '✓ Copied' : '📋 Copy'}
                   </button>
@@ -64,8 +82,8 @@ const ChatMessage = ({ message, citations, onEdit, onRegenerate }: ChatMessagePr
           } else {
             return (
               <div key={index} className="message-text-part">
-                {part.content.split('\n').map((line, lineIndex) => (
-                  <div key={lineIndex}>{line || '\u00A0'}</div>
+                {part.content.trim().split('\n').map((line, lineIndex) => (
+                  line ? <div key={lineIndex}>{renderInline(line)}</div> : <div key={lineIndex} className="blank-line" />
                 ))}
               </div>
             )
@@ -105,10 +123,10 @@ const ChatMessage = ({ message, citations, onEdit, onRegenerate }: ChatMessagePr
   }, [isEditing])
 
   return (
-    <div className={`message ${isUser ? 'user' : 'assistant'}`}>
+    <div className={`message ${isUser ? 'user' : 'assistant'}${message.error ? ' error' : ''}`}>
       <div className="message-content">
         <div className="message-avatar">
-          {isUser ? '👤' : '🤖'}
+          {isUser ? 'You' : 'AI'}
         </div>
         <div className="message-text">
           {isUser && isEditing ? (
@@ -154,7 +172,12 @@ const ChatMessage = ({ message, citations, onEdit, onRegenerate }: ChatMessagePr
             </div>
           ) : (
             <>
-              {renderContent()}
+              {message.error ? (
+                <div className="message-error" role="alert">
+                  <strong>Couldn't get a response</strong>
+                  <span>{message.content}</span>
+                </div>
+              ) : renderContent()}
               {isUser && onEdit && (
                 <button
                   className="message-edit-button"
@@ -185,7 +208,8 @@ const ChatMessage = ({ message, citations, onEdit, onRegenerate }: ChatMessagePr
                 <div className="citations">
                   <div className="citations-header">Sources:</div>
                   {citations.map((citation, idx) => (
-                    <div key={idx} className="citation-item">
+                    <button key={idx} type="button" className="citation-item" onClick={() => onCitationClick?.(citation)} title="View the source passage">
+                      {citation.documentName && <span className="citation-doc">{citation.documentName}</span>}
                       <span className="citation-page">Page {citation.pageNumber}</span>
                       {citation.section && (
                         <span className="citation-section"> • {citation.section}</span>
@@ -194,7 +218,7 @@ const ChatMessage = ({ message, citations, onEdit, onRegenerate }: ChatMessagePr
                         <span className="citation-clause"> • Clause: {citation.clause}</span>
                       )}
                       <span className="citation-score">({(citation.relevanceScore * 100).toFixed(0)}% relevant)</span>
-                    </div>
+                    </button>
                   ))}
                 </div>
               )}

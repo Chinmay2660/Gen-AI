@@ -1,7 +1,0 @@
-{
-  "watch": ["src"],
-  "ext": "ts,json",
-  "ignore": ["src/**/*.spec.ts", "src/**/*.test.ts"],
-  "exec": "node --max-old-space-size=8192 --expose-gc -r ts-node/register src/index.ts"
-}
-

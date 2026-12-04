@@ -10,8 +10,8 @@ body {
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #343541;
-  color: #ececf1;
+  background-color: #0f1117;
+  color: #e8eaf2;
   height: 100vh;
   width: 100vw;
   overflow: hidden;
@@ -37,15 +37,23 @@ code {
 }
 
 ::-webkit-scrollbar-track {
-  background: #2d2d2d;
+  background: #161923;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #555;
+  background: #2f3548;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #666;
+  background: #6b7287;
 }
 
+
+/* ---- Design refresh ---- */
+body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; letter-spacing: -0.01em; }
+code, pre { font-family: 'JetBrains Mono', source-code-pro, Menlo, monospace; }
+body { background: radial-gradient(1200px 600px at 70% -10%, rgba(124,108,255,.12), transparent 60%), #0f1117; }
+button, input, textarea, select { font-family: inherit; }
+::-webkit-scrollbar-thumb { background: #2f3548; border-radius: 8px; }
+::selection { background: rgba(124,108,255,.4); }

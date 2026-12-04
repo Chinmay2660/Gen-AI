@@ -1,4 +1,4 @@
-export type Model = 'gpt-4o' | 'gpt-4-turbo' | 'gpt-3.5-turbo' | 'gpt-4' | 'gpt-4o-mini'
+export type Model = string // ids come from the backend's model list
 
 export type Method = 'generateText' | 'generateObject' | 'streamText' | 'streamObject'
 
@@ -7,6 +7,9 @@ export interface Message {
   role: 'user' | 'assistant'
   content: string
   timestamp: Date
+  error?: boolean
+  status?: string // progress note shown while waiting (e.g. while summarizing a long document)
+  citations?: import('./rag').Citation[]
 }
 
 export interface ApiResponse<T = any> {
@@ -26,6 +29,7 @@ export interface GenerateResponse {
 
 export interface ModelsResponse {
   models: Model[]
+  defaultModel: Model
   methods: Method[]
 }
 

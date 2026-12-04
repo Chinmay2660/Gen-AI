@@ -7,10 +7,10 @@
 .chat-dropdown-button {
   width: 100%;
   padding: 0.5rem 1rem;
-  background-color: #40414f;
-  border: 1px solid #565869;
+  background-color: #1a1d28;
+  border: 1px solid #2f3548;
   border-radius: 8px;
-  color: #ececf1;
+  color: #e8eaf2;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -21,8 +21,8 @@
 }
 
 .chat-dropdown-button:hover {
-  background-color: #565869;
-  border-color: #6e6e80;
+  background-color: #2f3548;
+  border-color: #6b7287;
 }
 
 .chat-dropdown-title {
@@ -35,7 +35,7 @@
 
 .chat-dropdown-arrow {
   font-size: 0.7rem;
-  color: #8e8ea0;
+  color: #8b92a8;
 }
 
 .chat-dropdown-menu {
@@ -43,8 +43,8 @@
   top: calc(100% + 0.5rem);
   left: 0;
   right: 0;
-  background-color: #202123;
-  border: 1px solid #4a4a4a;
+  background-color: #0b0d12;
+  border: 1px solid #262b3b;
   border-radius: 8px;
   max-height: 400px;
   overflow-y: auto;
@@ -57,13 +57,13 @@
   padding: 0.75rem 1rem;
   background: none;
   border: none;
-  color: #ececf1;
+  color: #e8eaf2;
   cursor: pointer;
   text-align: left;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  border-bottom: 1px solid #2d2d2d;
+  border-bottom: 1px solid #161923;
   transition: background-color 0.2s;
 }
 
@@ -72,22 +72,22 @@
 }
 
 .chat-dropdown-item:hover {
-  background-color: #343541;
+  background-color: #0f1117;
 }
 
 .chat-dropdown-item.active {
-  background-color: #565869;
+  background-color: #2f3548;
 }
 
 .new-chat-item {
-  background-color: #19c37d;
+  background-color: #2dd4a0;
   color: white;
   font-weight: 600;
-  border-bottom: 1px solid #15a06a;
+  border-bottom: 1px solid #22b88a;
 }
 
 .new-chat-item:hover {
-  background-color: #15a06a;
+  background-color: #22b88a;
 }
 
 .chat-item-title {
@@ -99,13 +99,13 @@
 
 .chat-item-date {
   font-size: 0.75rem;
-  color: #8e8ea0;
+  color: #8b92a8;
 }
 
 .chat-dropdown-empty {
   padding: 1rem;
   text-align: center;
-  color: #8e8ea0;
+  color: #8b92a8;
   font-size: 0.875rem;
 }
 
